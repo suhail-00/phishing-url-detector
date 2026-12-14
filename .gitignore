@@ -1,0 +1,7 @@
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/phish_raw.txt
+data/pdd_legit.json
+data/mega.csv

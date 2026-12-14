@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhishGuard · Phishing URL Detector</title>
+<style>
+  :root{--bg:#0b1220;--card:#121b2e;--line:#22304d;--txt:#e6edf7;--mut:#8da0bd;--acc:#4f8cff;
+        --safe:#22c55e;--caution:#eab308;--susp:#f97316;--bad:#ef4444}
+  *{box-sizing:border-box} body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+  .wrap{max-width:860px;margin:0 auto;padding:32px 18px 60px}
+  h1{font-size:28px;margin:0 0 4px} .sub{color:var(--mut);margin:0 0 24px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px}
+  .row{display:flex;gap:10px} input[type=text]{flex:1;padding:13px 14px;border-radius:10px;border:1px solid var(--line);background:#0d1526;color:var(--txt);font-size:15px;min-width:0}
+  input:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+  button{padding:12px 20px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;font-size:15px;cursor:pointer}
+  button:disabled{opacity:.6;cursor:wait} button.ghost{background:transparent;border:1px solid var(--line);color:var(--mut);padding:7px 12px;font-size:13px;font-weight:500}
+  .samples{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--mut);font-size:13px}
+  .verdict{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .gauge{width:110px;height:110px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:22px;background:conic-gradient(var(--c) calc(var(--p)*1%),#1b2742 0)}
+  .gauge span{width:86px;height:86px;border-radius:50%;background:var(--card);display:grid;place-items:center}
+  .badge{display:inline-block;padding:4px 12px;border-radius:99px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:#0b1220;background:var(--c)}
+  .url{word-break:break-all;color:var(--mut);font-size:13px;margin-top:6px}
+  ul.flags{list-style:none;padding:0;margin:8px 0 0} ul.flags li{padding:8px 10px;border-radius:8px;margin-bottom:6px;background:#0d1526;border-left:4px solid var(--c)}
+  .sev-high{--c:var(--bad)} .sev-medium{--c:var(--susp)} .sev-low{--c:var(--caution)}
+  .v-safe{--c:var(--safe)} .v-caution{--c:var(--caution)} .v-suspicious{--c:var(--susp)} .v-phishing{--c:var(--bad)}
+  h2{font-size:16px;margin:0 0 10px} .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+  .stat{background:#0d1526;border-radius:10px;padding:12px;text-align:center} .stat b{display:block;font-size:20px} .stat small{color:var(--mut)}
+  textarea{width:100%;min-height:110px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d1526;color:var(--txt);font:13px ui-monospace,Menlo,monospace}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px} td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;word-break:break-all}
+  .pill{padding:2px 9px;border-radius:99px;font-weight:700;font-size:11px;color:#0b1220;background:var(--c);text-transform:uppercase}
+  .note{color:var(--mut);font-size:12.5px} .hide{display:none} .err{color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🛡️ PhishGuard</h1>
+  <p class="sub">Paste a URL and a machine-learning model estimates how likely it is to be phishing. The URL is only analysed as text, and the site is never visited.</p>
+
+  <div class="card">
+    <form id="f" class="row"><input id="u" type="text" placeholder="https://secure-paypal.com.verify-login.xyz/account" autocomplete="off" spellcheck="false" required>
+      <button id="go">Analyse</button></form>
+    <div class="samples">Try:
+      <button class="ghost" data-u="http://paypal.com.secure-login.verify-account.xyz/signin.php?id=88213">phishy</button>
+      <button class="ghost" data-u="http://192.168.44.12/bankofamerica/login.html">IP host</button>
+      <button class="ghost" data-u="https://github.com/torvalds/linux">github</button>
+      <button class="ghost" data-u="https://en.wikipedia.org/wiki/Phishing">wikipedia</button>
+    </div>
+    <p id="err" class="err hide"></p>
+  </div>
+
+  <div id="res" class="card hide">
+    <div class="verdict" id="vbox">
+      <div class="gauge" id="gauge"><span id="pct"></span></div>
+      <div><span class="badge" id="badge"></span><div style="margin-top:8px" id="msg"></div><div class="url" id="shown"></div></div>
+    </div>
+    <h2 style="margin-top:18px">Why this result</h2>
+    <ul class="flags" id="flags"></ul>
+    <p class="note" id="sub"></p>
+  </div>
+
+  <div class="card">
+    <h2>Bulk check</h2>
+    <textarea id="bulk" placeholder="One URL per line (max 200)"></textarea>
+    <div style="margin-top:10px"><button id="bgo">Check all</button></div>
+    <table id="bt" class="hide"><thead><tr><th>URL</th><th>Score</th><th>Verdict</th></tr></thead><tbody></tbody></table>
+  </div>
+
+  <div class="card">
+    <h2>Model performance <small class="note">(held-out, domain-disjoint test set)</small></h2>
+    <div class="grid">
+      <div class="stat"><b>{{ '%.1f'|format(m.accuracy*100) }}%</b><small>Accuracy</small></div>
+      <div class="stat"><b>{{ '%.1f'|format(m.precision*100) }}%</b><small>Precision</small></div>
+      <div class="stat"><b>{{ '%.1f'|format(m.recall*100) }}%</b><small>Recall</small></div>
+      <div class="stat"><b>{{ '%.3f'|format(m.roc_auc) }}</b><small>ROC-AUC</small></div>
+      <div class="stat"><b>{{ '%.1f'|format(m.fpr*100) }}%</b><small>False-positive rate</small></div>
+    </div>
+    <p class="note">URL-only detection is an aid and not a guarantee. Brand-new or well-disguised phishing pages, and unusual legitimate URLs, can be misjudged. Don't enter credentials on a link you doubt, even if it scores "safe".</p>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id), COL={safe:'#22c55e',caution:'#eab308',suspicious:'#f97316',phishing:'#ef4444'};
+const MSG={safe:'No strong phishing signals found.',caution:'Some unusual traits. Double-check before trusting it.',suspicious:'Likely phishing. Avoid entering any information.',phishing:'Very likely phishing. Do not open or sign in.'};
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function post(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error||'Request failed');return j}
+$('f').addEventListener('submit',async e=>{e.preventDefault();$('err').classList.add('hide');$('go').disabled=true;
+  try{const d=await post('/api/predict',{url:$('u').value});const pct=Math.round(d.probability*100);
+    $('res').classList.remove('hide');$('vbox').style.setProperty('--c',COL[d.verdict]);
+    $('gauge').style.setProperty('--c',COL[d.verdict]);$('gauge').style.setProperty('--p',pct);$('pct').textContent=pct+'%';
+    $('badge').textContent=d.verdict;$('badge').style.setProperty('--c',COL[d.verdict]);$('msg').textContent=MSG[d.verdict];$('shown').textContent=d.url;
+    $('flags').innerHTML=d.red_flags.length?d.red_flags.map(f=>`<li class="sev-${f.severity}"><b>${esc(f.severity.toUpperCase())}</b> · ${esc(f.text)}</li>`).join(''):'<li style="--c:#22c55e">No rule-based red flags. The score comes from learned patterns.</li>';
+    $('sub').textContent=`Host: ${d.parsed.host} · Feature model: ${Math.round(d.model_scores.feature_model*100)}% · Text (char n-gram) model: ${Math.round(d.model_scores.text_model*100)}%`;
+  }catch(x){$('err').textContent=x.message;$('err').classList.remove('hide')}finally{$('go').disabled=false}});
+document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{$('u').value=b.dataset.u;$('f').requestSubmit()});
+$('bgo').onclick=async()=>{const urls=$('bulk').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!urls.length)return;$('bgo').disabled=true;
+  try{const rows=await post('/api/batch',{urls});$('bt').classList.remove('hide');
+    $('bt').tBodies[0].innerHTML=rows.map(r=>`<tr><td>${esc(r.url)}</td><td>${Math.round(r.probability*100)}%</td><td><span class="pill" style="--c:${COL[r.verdict]}">${r.verdict}</span></td></tr>`).join('')}
+  catch(x){alert(x.message)}finally{$('bgo').disabled=false}};
+</script>
+</body>
+</html>

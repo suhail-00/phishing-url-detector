@@ -1,0 +1,5 @@
+features (240000, 44) 10s
+hist_gradient_boosting(features) {'accuracy': 0.9258, 'precision': 0.9277, 'recall': 0.8998, 'f1': 0.9136, 'roc_auc': 0.9785, 'fpr': np.float64(0.0541), 'tn': 22955, 'fp': 1313, 'fn': 1876, 'tp': 16853}
+tfidf_char_ngram_logreg {'accuracy': 0.9574, 'precision': 0.9561, 'recall': 0.9457, 'f1': 0.9509, 'roc_auc': 0.9915, 'fpr': np.float64(0.0335), 'tn': 23454, 'fp': 814, 'fn': 1017, 'tp': 17712}
+ensemble {'accuracy': 0.9653, 'precision': 0.9697, 'recall': 0.9499, 'f1': 0.9597, 'roc_auc': 0.9944, 'fpr': np.float64(0.0229), 'tn': 23712, 'fp': 556, 'fn': 938, 'tp': 17791}
+[('n_slash', 0.087), ('path_depth', 0.0213), ('host_len', 0.0193), ('n_hyphens_url', 0.0165), ('longest_token', 0.0131), ('has_php_ext', 0.0105), ('n_susp_words_path', 0.0093), ('path_len', 0.0084)] total 90s
